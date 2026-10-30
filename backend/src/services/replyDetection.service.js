@@ -116,7 +116,7 @@ async function createImapClient() {
     );
   }
 
-  return new ImapFlow({
+  const client = new ImapFlow({
     host: 'imap.gmail.com',
 
     port: 993,
@@ -133,6 +133,23 @@ async function createImapClient() {
 
     logger: false
   });
+
+  /*
+   * ImapFlow emits 'error' as an EventEmitter event
+   * (e.g. TLS ECONNRESET while the connection is idle).
+   * Without a listener Node treats it as an unhandled
+   * 'error' event and crashes the whole process, so we
+   * swallow it here and let the surrounding try/catch
+   * handle failures from awaited operations instead.
+   */
+  client.on('error', (error) => {
+    console.error(
+      'Gmail IMAP client error (reply detection):',
+      error && error.message
+    );
+  });
+
+  return client;
 }
 
 async function findReplyForRecord(

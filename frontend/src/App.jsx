@@ -138,7 +138,7 @@ function WorkspaceBadge() {
             transition={{ duration: 0.18 }}
           >
             <motion.div
-              className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-lg)]"
+              className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--panel)] shadow-[var(--shadow-lg)]"
               onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, y: 16, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -164,7 +164,7 @@ function WorkspaceBadge() {
                 </button>
               </div>
 
-              <div className="flex flex-col gap-2 p-4">
+              <div className="grid max-h-[60vh] grid-cols-1 gap-2 overflow-y-auto p-4 sm:grid-cols-2">
                 {templates.map((t) => {
                   const isActive = t.id === activeId;
                   return (

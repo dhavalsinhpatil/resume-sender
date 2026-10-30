@@ -87,6 +87,19 @@ async function createGmailDraft(mailOptions) {
     logger: false
   });
 
+  /*
+   * Prevent an unhandled 'error' event (e.g. TLS
+   * ECONNRESET) from crashing the process; awaited
+   * calls below still reject and are handled by the
+   * caller.
+   */
+  client.on('error', (error) => {
+    console.error(
+      'Gmail IMAP client error (draft save):',
+      error && error.message
+    );
+  });
+
   await client.connect();
 
   try {
