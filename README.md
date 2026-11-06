@@ -1,5 +1,8 @@
 # Job Outreach Email Scheduler Framework
 
+> **New:** a multi-tenant Next.js version (sign-up with admin approval, per-user limits, mobile app-like UI, Hostinger-ready) lives in [`outreach-next/`](outreach-next/README.md). The original Express + React app described below is still in `backend/` and `frontend/`.
+
+
 Enterprise-style file-based framework for recruiter outreach emails, with a premium light/dark dashboard.
 
 <p>
