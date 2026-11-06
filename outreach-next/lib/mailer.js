@@ -40,6 +40,8 @@ function cached(sender) {
     c = { t, timer: null, key };
     g.__smtp.set(key, c);
   }
+  g.__smtp.delete(key); g.__smtp.set(key, c); // most-recently-used goes last
+  while (g.__smtp.size > 300) { const [k, old] = g.__smtp.entries().next().value; clearTimeout(old.timer); try { old.t.close(); } catch {} g.__smtp.delete(k); }
   clearTimeout(c.timer);
   c.timer = setTimeout(() => { try { c.t.close(); } catch {} g.__smtp.delete(key); }, 90000);
   c.timer.unref?.();

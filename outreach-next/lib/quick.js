@@ -52,7 +52,7 @@ export async function schedulerState(userId) {
   if (running.length) { state = 'RUNNING'; reason = running.find((r) => r.pause_reason)?.pause_reason || null; next = running.map((r) => r.next_send_at).filter(Boolean).sort()[0] || null; }
   else if (paused.length) { state = /fail|login|No active/i.test(paused[0].pause_reason || '') ? 'ERROR' : 'PAUSED'; reason = paused[0].pause_reason; }
   let progress = null;
-  const live = [...running, ...paused];
+  const live = running.length ? running : paused; // progress of what is actually in flight
   if (live.length) {
     const ids = live.map((r) => r.id);
     const t = await one('SELECT COALESCE(SUM(total_count),0) total FROM campaigns WHERE id IN (?)', [ids]);

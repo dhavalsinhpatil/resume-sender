@@ -5,7 +5,7 @@ import ResumeCard from '@/components/ResumeCard';
 import { api, useFetch } from '@/lib/client';
 
 const NEW = { name: '', subject: '', body: 'Hi,\n\n', min_delay_sec: 5, max_delay_sec: 15, window_start: 0, window_end: 24, attach_resume: true, skip_personal: true, dry_run: false, stop_after_failures: 5 };
-const norm = (t) => ({ ...t, attach_resume: !!t.attach_resume, skip_personal: !!t.skip_personal, dry_run: !!t.dry_run });
+const norm = (t) => ({ ...t, followup1_body: t.followup1_body || '', followup2_body: t.followup2_body || '', attach_resume: !!t.attach_resume, skip_personal: !!t.skip_personal, dry_run: !!t.dry_run });
 
 export default function Template() {
   const { data, error, reload } = useFetch('/api/templates');

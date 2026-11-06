@@ -16,7 +16,7 @@ export default function Send() {
         {loading && !data && <Loading />}
         {error && <Alert tone="red">{error}</Alert>}
         {data?.campaigns.length === 0 && <Card className="p-4"><Empty icon="send">Nothing sent yet.</Empty></Card>}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data?.campaigns.map((c) => (
             <Link key={c.id} href={`/campaigns/${c.id}`}>
               <Card className="p-4 transition hover:border-accent/50">

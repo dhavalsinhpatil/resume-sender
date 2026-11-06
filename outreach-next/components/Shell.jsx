@@ -109,13 +109,12 @@ export default function Shell({ user, children }) {
       {/* header */}
       <header className="glass sticky top-0 z-30 border-b hair md:pl-64" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-1.5 px-2.5 sm:h-16 sm:px-6 md:gap-3">
-          <button onClick={() => setDrawer(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl active:soft md:hidden" aria-label="Open menu"><Icon n="menu" className="!text-[22px]" /></button>
-          <Link href={home} className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-gradient-to-br from-accent-light to-accent text-[11px] font-bold text-white md:hidden" aria-label="Go to dashboard">JO</Link>
-          <div className="min-w-0 flex-1 pl-1 text-center md:pl-0 md:text-left">
+          <button onClick={() => setDrawer(true)} className="soft grid h-10 w-10 shrink-0 place-items-center rounded-[13px] md:hidden" aria-label="Open menu"><Icon n="menu" className="!text-[22px]" /></button>
+                    <div className="min-w-0 flex-1 text-center md:pl-0 md:text-left">
             <div className="truncate text-[16px] font-bold leading-tight tracking-tight sm:text-[17px]">{current?.label || (admin ? 'Super Admin' : 'Job Outreach')}{user.username === 'demo' && !admin ? <span className="chip ml-2 bg-amber-500/15 align-middle text-amber-600">Demo</span> : null}</div>
             <div className="muted hidden truncate text-xs sm:block">{current?.sub}</div>
           </div>
-          <button onClick={toggle} className="btn-ghost !min-h-0 shrink-0 rounded-full !p-1.5 sm:!p-2" aria-label="Toggle theme"><Icon n={mode === 'dark' ? 'light_mode' : 'dark_mode'} className="!text-[18px] sm:!text-[20px]" /></button>
+          <button onClick={toggle} className="btn-ghost !min-h-0 hidden shrink-0 rounded-full !p-1.5 sm:!p-2 md:grid" aria-label="Toggle theme"><Icon n={mode === 'dark' ? 'light_mode' : 'dark_mode'} className="!text-[18px] sm:!text-[20px]" /></button>
           <div className="relative shrink-0">
             <button onClick={() => setMenu(!menu)} className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-accent-light to-accent text-[13px] font-bold text-white sm:h-10 sm:w-10 sm:text-sm" aria-label="Account">{user.username[0].toUpperCase()}</button>
             {menu && (<>
@@ -132,15 +131,16 @@ export default function Shell({ user, children }) {
       </header>
 
       <main className="md:pl-64">
-        <div key={path} className="page-in mx-auto max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:pt-6 md:pb-14 md:pt-8">{children}</div>
+        <div key={path} className="page-in mx-auto max-w-6xl px-[26px] pb-[140px] pt-[30px] sm:px-6 sm:pt-6 md:pb-14 md:pt-8">{children}</div>
       </main>
 
-      {/* sticky bottom tab bar (mobile) */}
-      <nav className="glass safe-b fixed inset-x-0 bottom-0 z-40 border-t hair md:hidden">
-        <div className="mx-auto flex max-w-md items-stretch justify-around px-1">
+      {/* floating tab bar (mobile) */}
+      <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:hidden" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
+        <div className="glass pointer-events-auto mx-[10px] flex max-w-md items-stretch justify-around rounded-[26px] border hair px-1.5 py-1.5 shadow-[0_18px_40px_-14px_rgba(40,30,120,.45)] sm:mx-auto">
           {nav.filter((n) => n.tab).map((n) => (
-            <Link key={n.href} href={n.href} className={cn('flex min-w-0 flex-1 flex-col items-center gap-0 px-1 pb-1.5 pt-1.5 text-[10px] font-semibold', isActive(n.href) ? 'text-accent-dark dark:text-accent-light' : 'muted')}>
-              <span className="grid h-6 w-10 place-items-center"><Icon n={n.icon} className={isActive(n.href) ? 'ms-fill !text-[22px]' : '!text-[22px]'} /></span>
+            <Link key={n.href} href={n.href} className={cn('flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[20px] px-1 py-1.5 text-[10px] font-semibold transition', isActive(n.href) ? 'text-white' : 'muted')}
+              style={isActive(n.href) ? { background: 'linear-gradient(135deg,#8576f5,#5a49df)', boxShadow: '0 8px 18px -8px rgba(90,73,223,.9)' } : undefined}>
+              <Icon n={n.icon} className={isActive(n.href) ? 'ms-fill !text-[21px]' : '!text-[21px]'} />
               <span className="w-full truncate text-center">{n.label}</span>
             </Link>
           ))}

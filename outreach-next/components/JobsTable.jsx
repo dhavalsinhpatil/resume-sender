@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { Card, Dialog, Empty, StatusChip, Chip } from './ui';
+import { Avatar, Card, Dialog, Empty, StatusChip } from './ui';
 import { api, fmtDate } from '@/lib/client';
 
 /** Phones: tidy cards. Desktop: table. Tap a row to read the mail. */
@@ -10,15 +10,18 @@ export default function JobsTable({ rows, showUser }) {
   if (!rows?.length) return <Empty icon="mail">No emails here yet.</Empty>;
   return (
     <>
-      <div className="space-y-2 md:hidden">
+      <Card className="divide-y hair overflow-hidden md:hidden">
         {rows.map((r) => (
-          <Card key={r.id} className="cursor-pointer p-3.5 active:scale-[.99]" onClick={() => open(r.id)}>
-            <div className="flex items-start justify-between gap-2"><div className="min-w-0 break-all text-sm font-bold">{r.to_email}</div><StatusChip status={r.status} /></div>
-            <div className="muted mt-1 text-xs">{showUser ? `${r.username} · ` : ''}{fmtDate(r.sent_at)}</div>
-            {r.error && <div className="mt-1 line-clamp-2 text-xs text-red-500">{r.error}</div>}
-          </Card>
+          <button key={r.id} onClick={() => open(r.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:soft">
+            <Avatar text={r.to_email} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14.5px] font-semibold">{r.to_email}</div>
+              <div className="muted truncate text-[12px]">{showUser ? `${r.username} · ` : ''}{r.status === 'failed' && r.error ? r.error : fmtDate(r.sent_at)}</div>
+            </div>
+            <StatusChip status={r.status} />
+          </button>
         ))}
-      </div>
+      </Card>
       <Card className="hidden overflow-hidden md:block">
         <table className="w-full text-sm">
           <thead><tr className="muted border-b hair text-left text-[11px] uppercase tracking-wider">{showUser && <th className="px-4 py-3">User</th>}<th className="px-4 py-3">To</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Sent</th><th className="px-4 py-3">From</th></tr></thead>

@@ -1,5 +1,6 @@
 import { q, one, ensureReady } from './db';
-import { usageFor, evaluate, periods, nextWindowStart } from './limits';
+import { evaluate, periods, nextWindowStart } from './limits';
+import { memo } from './memo';
 import { sendMail, isAuthError } from './mailer';
 import { personalize } from './emails';
 import { cfg, NotConfigured } from './config';
@@ -23,8 +24,13 @@ async function pause(c, reason) {
   await q("UPDATE campaigns SET status='paused', pause_reason=?, next_send_at=NULL WHERE id=?", [reason, c.id]);
 }
 
+const CONCURRENCY = 20;   // sends in flight at once (SMTP is I/O bound)
+const BATCH = 100;        // campaigns picked per pass
+const BUDGET_MS = 40000;  // stop starting new work well inside the 55 s lock
+
 async function processCampaign(c) {
-  const user = await one('SELECT id,username,status,daily_limit,monthly_limit,lifetime_limit FROM users WHERE id=?', [c.user_id]);
+  // user + senders are cached for 30 s (busted instantly on admin / sender changes)
+  const user = await memo(`u${c.user_id}:wuser`, 30000, () => one('SELECT id,username,status,daily_limit,monthly_limit,lifetime_limit FROM users WHERE id=?', [c.user_id]));
   if (!user || user.status !== 'approved') return pause(c, 'Account is not active');
 
   // sending window (app timezone)
@@ -32,8 +38,12 @@ async function processCampaign(c) {
   if (per.hour < c.window_start || per.hour >= c.window_end)
     return setNext(c, nextWindowStart(c.window_start), `Outside sending window (${c.window_start}:00-${c.window_end}:00)`);
 
-  // user limits (set by superadmin)
-  const u = await usageFor(user);
+  // today's sends per Gmail account: ONE query gives both the user's daily total and each account's count
+  const usedRows = await q("SELECT sender_email, COUNT(*) n FROM email_jobs WHERE user_id=? AND status='sent' AND sent_at>=? GROUP BY sender_email", [user.id, per.dayStart]);
+  const used = new Map(usedRows.map((r) => [r.sender_email, Number(r.n)]));
+  const u = { day: usedRows.reduce((a, r) => a + Number(r.n), 0), month: 0, life: 0 };
+  if (user.monthly_limit != null) u.month = Number((await one("SELECT COUNT(*) n FROM email_jobs WHERE user_id=? AND status='sent' AND sent_at>=?", [user.id, per.monthStart])).n);
+  if (user.lifetime_limit != null) u.life = Number((await one("SELECT COUNT(*) n FROM email_jobs WHERE user_id=? AND status='sent'", [user.id])).n);
   const lim = evaluate(user, u);
   if (!lim.ok) {
     if (!lim.resumeAt) return pause(c, lim.message);
@@ -44,11 +54,9 @@ async function processCampaign(c) {
   const cd = c.daily_cap >= 5000 ? { n: 0 } : await one("SELECT COUNT(*) n FROM email_jobs WHERE campaign_id=? AND status='sent' AND sent_at>=?", [c.id, per.dayStart]);
   if (cd.n >= c.daily_cap) return setNext(c, per.nextDay, `Campaign daily cap (${c.daily_cap}) reached. Resumes tomorrow.`);
 
-  // next job: initial first, then follow-ups that are due
-  const job = await one(
-    "SELECT * FROM email_jobs WHERE campaign_id=? AND status='queued' AND (kind='initial' OR due_at<=NOW()) ORDER BY (kind='initial') DESC, id LIMIT 1",
-    [c.id]
-  );
+  // next job: first-time emails first (indexed), follow-ups only if none are left and one is due
+  let job = await one("SELECT * FROM email_jobs WHERE campaign_id=? AND status='queued' AND kind='initial' ORDER BY id LIMIT 1", [c.id]);
+  if (!job) job = await one("SELECT * FROM email_jobs WHERE campaign_id=? AND status='queued' AND kind<>'initial' AND due_at<=NOW() ORDER BY due_at LIMIT 1", [c.id]);
   if (!job) {
     const pending = await one("SELECT MIN(due_at) d, COUNT(*) n FROM email_jobs WHERE campaign_id=? AND status IN ('queued','sending')", [c.id]);
     if (!pending.n) {
@@ -72,15 +80,13 @@ async function processCampaign(c) {
   if (claim.affectedRows !== 1) return;
 
   const demo = user.username === 'demo';
-  const senders = demo ? [{ id: 0, email: 'demo@example.com', display_name: 'Demo', app_password: '' }] : await q('SELECT * FROM sender_accounts WHERE user_id=? AND is_active=1', [user.id]);
+  const senders = demo ? [{ id: 0, email: 'demo@example.com', display_name: 'Demo', app_password: '' }] : await memo(`u${user.id}:wsenders`, 30000, () => q('SELECT * FROM sender_accounts WHERE user_id=? AND is_active=1', [user.id]));
   if (!senders.length) {
     await q("UPDATE email_jobs SET status='queued', attempts=attempts-1 WHERE id=?", [job.id]);
     return pause(c, 'No active Gmail sender. Add one in Senders.');
   }
   // per-Gmail-account daily cap: 100/day for 1 account, 200/day for 2, ... (admin can change)
   const cap = Math.max(1, Number(cfg('sender_daily_cap')) || 100);
-  const usedRows = await q("SELECT sender_email, COUNT(*) n FROM email_jobs WHERE user_id=? AND status='sent' AND sent_at>=? GROUP BY sender_email", [user.id, per.dayStart]);
-  const used = new Map(usedRows.map((r) => [r.sender_email, Number(r.n)]));
   const avail = senders.filter((s) => (used.get(s.email) || 0) < cap);
   if (!avail.length) {
     await q("UPDATE email_jobs SET status='queued', attempts=attempts-1 WHERE id=?", [job.id]);
@@ -97,7 +103,12 @@ async function processCampaign(c) {
   const subject = job.kind === 'initial' ? personalize(c.subject, job.to_email) : `Re: ${job._init.subject || c.subject}`;
   const text = personalize(tpl, job.to_email);
 
-  if (c.dry_run || demo) {
+  if (demo || process.env.WORKER_SIMULATE === 'true') {
+    // demo account: nothing leaves the server, but it looks and counts like a real send (short, human-looking pauses)
+    await q("UPDATE email_jobs SET status='sent', sent_at=NOW(), subject=?, body=?, sender_email=?, message_id='demo-simulated', error=NULL WHERE id=?", [subject.slice(0, 300), text, sender.email, job.id]);
+    return setNext(c, addSec(demo ? rand(2, 5) : rand(c.min_delay_sec, c.max_delay_sec)));
+  }
+  if (c.dry_run) {
     await q("UPDATE email_jobs SET status='skipped', error='Dry run (not sent)', subject=?, body=?, sender_email=? WHERE id=?", [subject.slice(0, 300), text, sender.email, job.id]);
     return setNext(c, addSec(1));
   }
@@ -132,21 +143,23 @@ async function processCampaign(c) {
 export async function tick() {
   await ensureReady();
   if (!(await acquire())) return { skipped: true };
+  const t0 = Date.now();
   const stats = { campaigns: 0 };
   try {
     const camps = await q(
-      "SELECT * FROM campaigns WHERE status='running' AND (start_at IS NULL OR start_at<=NOW()) AND (next_send_at IS NULL OR next_send_at<=NOW()) ORDER BY next_send_at LIMIT 40"
+      "SELECT * FROM campaigns WHERE status='running' AND (start_at IS NULL OR start_at<=NOW()) AND (next_send_at IS NULL OR next_send_at<=NOW()) ORDER BY next_send_at LIMIT ?",
+      [BATCH]
     );
     stats.campaigns = camps.length;
-    // modest concurrency keeps CPU / SMTP load low
-    for (let i = 0; i < camps.length; i += 8) {
-      await Promise.all(
-        camps.slice(i, i + 8).map((c) =>
-          processCampaign(c).catch((e) => console.error('campaign', c.id, e.message))
-        )
-      );
+    let errors = 0;
+    for (let i = 0; i < camps.length; i += CONCURRENCY) {
+      if (Date.now() - t0 > BUDGET_MS) break; // the rest are picked up on the very next pass
+      await Promise.all(camps.slice(i, i + CONCURRENCY).map((c) => processCampaign(c).catch((e) => { errors++; console.error('campaign', c.id, e.message); })));
     }
     await housekeeping();
+    const nx = await one("SELECT MIN(next_send_at) m FROM campaigns WHERE status='running' AND next_send_at IS NOT NULL");
+    if (nx && nx.m) stats.nextInMs = new Date(nx.m).getTime() - Date.now();
+    g.__workerStats = { at: Date.now(), ms: Date.now() - t0, processed: camps.length, errors, concurrency: CONCURRENCY };
   } finally {
     await release().catch(() => {});
   }
@@ -161,6 +174,7 @@ async function housekeeping() {
   await q('DELETE FROM audit_log WHERE created_at < NOW() - INTERVAL 180 DAY');
   // the shared demo account is wiped daily
   await q("DELETE FROM campaigns WHERE created_at < NOW() - INTERVAL 1 DAY AND user_id IN (SELECT id FROM users WHERE username='demo' AND role='user')");
+  await import('./demoData').then((m) => m.ensureDemoData()).catch(() => {});
 }
 
 /** Wake the sender loop right now (e.g. user pressed Send). */
@@ -186,8 +200,9 @@ export function startWorker() {
       await ensureReady();
       if (cfg('worker_enabled') !== 'false') {
         const r = await tick();
-        if (r && r.campaigns >= 40) wait = 300;      // backlog: go again straight away
-        else if (r && r.campaigns > 0) wait = 3000;  // active: sends are paced by per-campaign delays
+        if (r && r.campaigns >= BATCH) wait = 300;                                   // backlog: go again straight away
+        else if (r && r.skipped) wait = 3000;                                      // another worker holds the lock
+        else if (r && r.nextInMs != null) wait = Math.min(15000, Math.max(500, r.nextInMs)); // wake exactly when the next send is due
       }
     } catch (e) {
       if (e instanceof NotConfigured) wait = 30000;

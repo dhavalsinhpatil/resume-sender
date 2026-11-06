@@ -36,6 +36,7 @@ const act = z.discriminatedUnion('action', [
   z.object({ action: z.literal('clear') }),
   z.object({ action: z.literal('start') }),
   z.object({ action: z.literal('stop') }),
+  z.object({ action: z.literal('cancel') }),
 ]);
 
 export const POST = route(async ({ req, user }) => {
@@ -46,6 +47,15 @@ export const POST = route(async ({ req, user }) => {
   if (d.action === 'stop') {
     await q("UPDATE campaigns SET status='paused', pause_reason='Stopped by you' WHERE user_id=? AND status='running' AND name<>?", [user.id, STAGED]);
     return { ok: true };
+  }
+  if (d.action === 'cancel') {
+    // cancel the whole send: nothing more goes out; already-sent emails stay in the Sent list
+    const rows = await q("SELECT id FROM campaigns WHERE user_id=? AND name<>? AND status IN ('running','paused')", [user.id, STAGED]);
+    if (!rows.length) throw new HttpError(400, 'There is no send to cancel.');
+    const ids = rows.map((r) => r.id);
+    await q("UPDATE campaigns SET status='stopped', pause_reason='Cancelled by you', next_send_at=NULL WHERE id IN (?)", [ids]);
+    const r = await q("UPDATE email_jobs SET status='skipped', error='Cancelled by you' WHERE campaign_id IN (?) AND status IN ('queued','sending')", [ids]);
+    return { ok: true, cancelled: r.affectedRows };
   }
   // start
   const senders = await one('SELECT COUNT(*) n FROM sender_accounts WHERE user_id=? AND is_active=1', [user.id]);

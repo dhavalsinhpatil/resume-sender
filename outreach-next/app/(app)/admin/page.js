@@ -56,7 +56,7 @@ export default function AdminHome() {
 
       <div>
         <h2 className="mb-3 text-[16px] font-bold tracking-tight sm:text-[18px]">Sends in progress</h2>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {c.data?.campaigns.filter((x) => x.name !== '__staged__').slice(0, 12).map((x) => (
             <Card key={x.id} className="p-4">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="truncate font-bold">{x.name}</div><div className="muted text-xs">{x.username} · {x.sent}/{x.total_count} sent</div></div><StatusChip status={x.status} /></div>

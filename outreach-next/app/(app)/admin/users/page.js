@@ -10,6 +10,8 @@ export default function AdminUsers() {
   const [sel, setSel] = React.useState(null);
   const [lim, setLim] = React.useState(null);
   const [temp, setTemp] = React.useState(null);
+  const [add, setAdd] = React.useState(null);
+  const [created, setCreated] = React.useState(null);
   if (!data) return error ? <Alert tone="red">{error}</Alert> : <Loading />;
   const people = data.users.filter((u) => u.role !== 'superadmin');
   const rows = people.filter((u) => tab === 'all' || u.status === tab);
@@ -21,14 +23,22 @@ export default function AdminUsers() {
     setSel(null);
     try { const r = await api(`/api/admin/users/${u.id}`, { method: 'PATCH', json: { action, ...extra } }); if (r.temp_password) setTemp({ u, pw: r.temp_password }); toast('Updated'); reload(); } catch (e) { toast(e.message, 'error'); }
   };
+
+  const genPw = () => { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = new Uint32Array(10); crypto.getRandomValues(b); return Array.from(b, (n) => c[n % c.length]).join('') + 'a7'; };
+  const createUser = async () => {
+    try {
+      const r = await api('/api/admin/users', { method: 'POST', json: { username: add.username, password: add.password, full_name: add.full_name, email: add.email, daily_limit: num(add.d), monthly_limit: num(add.m), lifetime_limit: num(add.l) } });
+      setCreated({ username: r.username, password: add.password }); setAdd(null); setTab('approved'); toast('User created'); reload();
+    } catch (e) { toast(e.message, 'error'); }
+  };
   const del = async (u) => { if (!confirm(`Delete ${u.username} and ALL their data permanently?`)) return; setSel(null); try { await api(`/api/admin/users/${u.id}`, { method: 'DELETE' }); reload(); } catch (e) { toast(e.message, 'error'); } };
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Users" subtitle="Approve sign-ups and set sending limits." />
+      <PageHeader title="Users" subtitle="Add users, approve sign-ups and set sending limits." actions={<Btn icon="person_add" onClick={() => setAdd({ username: '', password: '', full_name: '', email: '', d: '', m: '', l: '' })}>Add user</Btn>} />
       <Tabs value={tab} onChange={setTab} items={[['pending', `Pending · ${count('pending')}`], ['approved', `Approved · ${count('approved')}`], ['suspended', `Suspended · ${count('suspended')}`], ['rejected', `Rejected · ${count('rejected')}`], ['all', 'All']]} />
       {rows.length === 0 && <Card className="p-4"><Empty icon="group">No users here.</Empty></Card>}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {rows.map((u) => (
           <Card key={u.id} className="p-4">
             <div className="flex items-start justify-between gap-2">
@@ -43,6 +53,36 @@ export default function AdminUsers() {
           </Card>
         ))}
       </div>
+
+
+      <Dialog open={!!add} onClose={() => setAdd(null)} title="Add user"
+        footer={<><Btn variant="ghost" onClick={() => setAdd(null)}>Cancel</Btn><Btn onClick={createUser} disabled={!add?.username || !add?.password}>Create user</Btn></>}>
+        {add && <div className="space-y-4">
+          <Field label="Username" hint="3-30 letters, numbers or _"><Input value={add.username} onChange={(e) => setAdd({ ...add, username: e.target.value })} autoCapitalize="none" autoComplete="off" /></Field>
+          <Field label="Password" hint="8+ characters with letters and numbers">
+            <div className="flex gap-2"><Input value={add.password} onChange={(e) => setAdd({ ...add, password: e.target.value })} autoComplete="off" /><Btn variant="ghost" size="sm" className="shrink-0" onClick={() => setAdd({ ...add, password: genPw() })}>Generate</Btn></div>
+          </Field>
+          <Field label="Full name (optional)"><Input value={add.full_name} onChange={(e) => setAdd({ ...add, full_name: e.target.value })} /></Field>
+          <Field label="Email (optional)"><Input type="email" value={add.email} onChange={(e) => setAdd({ ...add, email: e.target.value })} autoCapitalize="none" /></Field>
+          <div>
+            <div className="label">Sending limits (leave empty for no limit)</div>
+            <div className="grid grid-cols-3 gap-2">
+              <Input type="number" inputMode="numeric" placeholder="Per day" value={add.d} onChange={(e) => setAdd({ ...add, d: e.target.value })} />
+              <Input type="number" inputMode="numeric" placeholder="Per month" value={add.m} onChange={(e) => setAdd({ ...add, m: e.target.value })} />
+              <Input type="number" inputMode="numeric" placeholder="Lifetime" value={add.l} onChange={(e) => setAdd({ ...add, l: e.target.value })} />
+            </div>
+          </div>
+        </div>}
+      </Dialog>
+
+      <Dialog open={!!created} onClose={() => setCreated(null)} title="User created" footer={<Btn onClick={() => setCreated(null)}>Done</Btn>}>
+        <p className="muted text-sm">Share these details with the user. The password is shown only now.</p>
+        <div className="soft mt-4 space-y-2 rounded-xl p-4 text-sm">
+          <div className="flex justify-between gap-3"><span className="muted">Username</span><b className="break-all">{created?.username}</b></div>
+          <div className="flex justify-between gap-3"><span className="muted">Password</span><b className="break-all font-mono">{created?.password}</b></div>
+        </div>
+        <Btn variant="ghost" className="mt-3 w-full" icon="content_copy" onClick={() => navigator.clipboard?.writeText(`Username: ${created.username}\nPassword: ${created.password}`).then(() => toast('Copied'))}>Copy details</Btn>
+      </Dialog>
 
       <Dialog open={!!sel} onClose={() => setSel(null)} title={sel?.username || ''}>
         {sel && <div className="space-y-2">

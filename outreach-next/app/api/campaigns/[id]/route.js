@@ -41,10 +41,7 @@ export const PATCH = route(async ({ req, user, params }) => {
   return { ok: true };
 });
 
-export const DELETE = route(async ({ user, params }) => {
-  const c = await ownCampaign(user, params.id);
-  if (c.user_id !== user.id) throw new HttpError(403, 'Forbidden');
-  if (c.status === 'running') throw new HttpError(400, 'Pause or stop it first');
-  await q('DELETE FROM campaigns WHERE id=?', [c.id]);
-  return { ok: true };
+// Campaigns are never deleted: the mail data (what was sent, to whom, when) is kept for good.
+export const DELETE = route(async () => {
+  throw new HttpError(403, 'Campaigns cannot be deleted — your mail history is always kept.');
 });

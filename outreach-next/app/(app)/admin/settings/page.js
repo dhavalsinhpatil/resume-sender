@@ -18,6 +18,16 @@ export default function AdminSettings() {
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" subtitle="Stored in the database — redeploys never reset them." />
+      <Card className="p-4 sm:p-6">
+        <h2 className="mb-3 text-[16px] font-bold tracking-tight sm:text-[18px]">System load</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[['Sends running', data.load.running], ['Emails waiting', data.load.queued], ['Sent last hour', data.load.sent_last_hour], ['Open Gmail links', data.load.smtp_open]].map(([k, v]) => (
+            <div key={k} className="soft rounded-xl px-3 py-2.5"><div className="text-[20px] font-bold">{Number(v).toLocaleString()}</div><div className="muted text-[12px]">{k}</div></div>
+          ))}
+        </div>
+        <p className="muted mt-3 text-xs">Last sender pass: {data.load.last_tick_ms != null ? `${data.load.last_tick_ms} ms for ${data.load.last_batch} sends` : 'not run yet'} · up to {data.load.concurrency} sends at once, paced by each user's delay. Refresh to update.</p>
+      </Card>
+
       <Card className="space-y-5 p-4 sm:p-6">
         <h2 className="text-[16px] font-bold tracking-tight sm:text-[18px]">General</h2>
         <Field label="Emails per Gmail account per day" hint="Default 100: one Gmail = 100/day, two = 200/day. Per-user limits still apply on top."><Input type="number" inputMode="numeric" value={s.sender_daily_cap} onChange={(e) => setS({ ...s, sender_daily_cap: e.target.value })} /></Field>
@@ -51,7 +61,7 @@ export default function AdminSettings() {
         {db && (
           <div className="space-y-3 border-t hair pt-4">
             <Alert tone="amber">Switching database signs everyone out; the new one gets the default superadmin.</Alert>
-            <div className="grid gap-3 sm:grid-cols-2">{['host', 'port', 'database', 'user', 'password'].map((k) => <Field key={k} label={k}><Input type={k === 'password' ? 'password' : 'text'} value={db[k]} onChange={(e) => setDb({ ...db, [k]: e.target.value })} autoComplete="off" /></Field>)}</div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{['host', 'port', 'database', 'user', 'password'].map((k) => <Field key={k} label={k}><Input type={k === 'password' ? 'password' : 'text'} value={db[k]} onChange={(e) => setDb({ ...db, [k]: e.target.value })} autoComplete="off" /></Field>)}</div>
             <div className="flex gap-2"><Btn disabled={busy} onClick={async () => { const r = await post({ action: 'change_db', db }, 'Connection saved'); if (r?.relogin) window.location.href = '/login'; }}>Test &amp; save</Btn><Btn variant="ghost" onClick={() => setDb(null)}>Cancel</Btn></div>
           </div>
         )}

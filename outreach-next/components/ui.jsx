@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 
 export const cn = (...a) => a.filter(Boolean).join(' ');
 export const Icon = ({ n, className }) => <span className={cn('ms', className)} aria-hidden="true">{n}</span>;
@@ -70,8 +71,11 @@ export function Dialog({ open, onClose, title, children, footer }) {
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
   }, [open, onClose]);
-  if (!open) return null;
-  return (
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  if (!open || !mounted) return null;
+  // rendered into <body>: a transformed/animated page container can never trap or clip it
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 backdrop-blur-sm animate-fade sm:items-center sm:p-4" onClick={onClose}>
       <div className="card safe-b flex max-h-[92dvh] w-full max-w-lg animate-sheet flex-col rounded-b-none rounded-t-[28px] sm:animate-up sm:rounded-[28px]" style={{ background: 'var(--bg)' }} onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-black/15 dark:bg-white/20 sm:hidden" />
@@ -82,7 +86,8 @@ export function Dialog({ open, onClose, title, children, footer }) {
         <div className="overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t hair px-5 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -191,3 +196,11 @@ export function Pager({ page, total, per = 25, onChange }) {
     </div>
   );
 }
+
+const AV = ['from-violet-400 to-indigo-500', 'from-sky-400 to-blue-500', 'from-emerald-400 to-teal-500', 'from-amber-400 to-orange-500', 'from-pink-400 to-rose-500', 'from-fuchsia-400 to-purple-500'];
+export function Avatar({ text = '?', size = 38 }) {
+  let h = 0; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const letters = String(text).replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || '?';
+  return <span className={cn('grid shrink-0 place-items-center rounded-full bg-gradient-to-br font-bold text-white', AV[h % AV.length])} style={{ width: size, height: size, fontSize: size * 0.36 }}>{letters}</span>;
+}
+export const Skeleton = ({ className }) => <div className={cn('skeleton', className)} />;

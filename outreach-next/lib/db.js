@@ -115,10 +115,10 @@ async function seedDemo() {
   const pw = process.env.DEMO_PASSWORD || bundled().demo?.password;
   if (!pw) return;
   const e = await one("SELECT id FROM users WHERE username='demo' LIMIT 1");
-  if (e) return;
+  if (e) { await q("UPDATE users SET daily_limit=100 WHERE username='demo' AND role='user' AND (daily_limit IS NULL OR daily_limit<100)"); return; }
   const hash = await bcrypt.hash(String(pw), 12);
   await q(
-    "INSERT IGNORE INTO users (username,email,full_name,password_hash,role,status,approved_at,daily_limit,lifetime_limit) VALUES ('demo','demo@demo.invalid','Demo User',?, 'user','approved',NOW(),50,500)",
+    "INSERT IGNORE INTO users (username,email,full_name,password_hash,role,status,approved_at,daily_limit,lifetime_limit) VALUES ('demo','demo@demo.invalid','Demo User',?, 'user','approved',NOW(),100,1000)",
     [hash]
   );
 }
@@ -132,6 +132,7 @@ export function ensureReady() {
       await loadSettings();
       await seedAdmin();
       await seedDemo();
+      await import('./demoData').then((m) => m.ensureDemoData()).catch((e) => console.error('demo data:', e.message));
     })().catch((e) => {
       g.__outreachReady = null;
       throw e;

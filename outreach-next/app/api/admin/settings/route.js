@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { q as dq, one as done } from '@/lib/db';
 import crypto from 'crypto';
 import { route, body, HttpError, clientIp } from '@/lib/http';
 import { audit, setSetting, resetRuntime, ensureReady, migrate } from '@/lib/db';
@@ -9,7 +10,14 @@ const origin = (req) => `${req.headers.get('x-forwarded-proto') || 'https'}://${
 
 export const GET = route(async ({ req }) => {
   const c = dbCreds();
+  const [run, que, hr] = await Promise.all([
+    done("SELECT COUNT(*) n FROM campaigns WHERE status='running'"),
+    done("SELECT COUNT(*) n FROM email_jobs WHERE status='queued'"),
+    done("SELECT COUNT(*) n FROM email_jobs WHERE status='sent' AND sent_at > NOW() - INTERVAL 1 HOUR"),
+  ]);
+  const w = globalThis.__workerStats || null;
   return {
+    load: { running: run.n, queued: que.n, sent_last_hour: hr.n, last_tick_ms: w?.ms ?? null, last_tick_at: w?.at ?? null, last_batch: w?.processed ?? null, concurrency: w?.concurrency ?? 20, smtp_open: globalThis.__smtp?.size ?? 0 },
     settings: { app_tz_offset_min: Number(cfg('app_tz_offset_min')), worker_enabled: cfg('worker_enabled') !== 'false', signup_open: cfg('signup_open') !== 'false', sender_daily_cap: Number(cfg('sender_daily_cap')), upload_max_emails: Number(cfg('upload_max_emails')), upload_max_mb: Number(cfg('upload_max_mb')) },
     locked: { app_tz_offset_min: envOverridden('app_tz_offset_min'), worker_enabled: envOverridden('worker_enabled') },
     cron_url: `${origin(req)}/api/cron/tick?key=${cfg('cron_secret')}`,

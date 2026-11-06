@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { q, one, audit } from '@/lib/db';
 import { route, body, HttpError, clientIp } from '@/lib/http';
 import { hashPassword, dropSessionCache } from '@/lib/auth';
+import { bust } from '@/lib/memo';
 
 const lim = z.number().int().min(0).max(10_000_000).nullable().optional();
 const schema = z.discriminatedUnion('action', [
@@ -48,6 +49,7 @@ export const PATCH = route(async ({ req, user, params }) => {
   }
   globalThis.__adminStats = null;
   dropSessionCache();
+  bust(t.id);
   await audit(user.id, `admin_${d.action}`, t.username, d.action === 'limits' ? JSON.stringify({ d: d.daily_limit, m: d.monthly_limit, l: d.lifetime_limit }) : null, ip);
   return { ok: true, ...extra };
 }, { auth: 'admin' });

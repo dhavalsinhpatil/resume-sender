@@ -48,7 +48,7 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8 sm:pb-24">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {FEATURES.map((f) => (
             <div key={f.title} className="card p-6 sm:p-7">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent-dark dark:text-accent-light"><Icon n={f.icon} className="!text-[22px]" /></span>
