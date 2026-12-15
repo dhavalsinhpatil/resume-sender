@@ -10,4 +10,4 @@ src/data/followup_tracker.json
 src/data/sender_config.json
 src/data/workspaces/
 *.log
-nikita-data/
+nikita-data/sender_config.json
