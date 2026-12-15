@@ -1,0 +1,27 @@
+{
+  "id": "nikita-banking-bfsi",
+  "name": "Nikita - Banking / BFSI / Customer Support",
+  "subject": "Nikita Patil - Immediate Joiner - Customer Support, Banking and Insurance Process roles",
+  "body": "Hi {{firstName}},\n\nI am applying for Customer Support, Banking Operations, BFSI and Insurance process roles (voice or non-voice).\n\n- 2.3 years of experience: ICICI Bank (2 years) and TCS (3 months, via Live Mindz Consultancy)\n- Credit card support: queries, activation, issue resolution\n- Inbound and outbound calls, including an international banking process\n- Home, Personal and Auto Loan assistance, from documentation to follow-up\n- Insurance policy servicing and documentation\n- Backend operations: data verification, documentation, mailing, service requests\n- Cross-selling, complaint resolution and compliance with bank policy\n- BBA (Computer Application); English, Hindi, Marathi\n- Immediate joiner\n\nMy resume is attached. Please let me know if there is a suitable opening.\n\nThank you,\nNikita Patil\n+91 9156165855\npatilnikita1603@gmail.com",
+  "followUp1Body": "Hi {{firstName}},\n\nI am following up on my earlier email about Customer Support, Banking and Insurance process roles. My resume is attached again for convenience.\n\nPlease let me know if my profile matches any current requirement.\n\nThank you for your time.\n\nBest regards,\nNikita Patil\n+91 9156165855\npatilnikita1603@gmail.com",
+  "followUp2Body": "Hi {{firstName}},\n\nThis is a final note regarding my earlier application. If a suitable Customer Support, Banking or Insurance process role opens in future, please keep my profile in mind.\n\nThank you for your time.\n\nBest regards,\nNikita Patil\n+91 9156165855\npatilnikita1603@gmail.com",
+  "dailyLimit": 40,
+  "followUp1DailyLimit": 20,
+  "followUp2DailyLimit": 20,
+  "resumeFileName": " ",
+  "minDelaySeconds": 30,
+  "maxDelaySeconds": 90,
+  "stopAfterContinuousFailures": 3,
+  "stopAfterTotalFailures": 8,
+  "skipPersonalEmails": true,
+  "dryRun": true,
+  "blockedDomains": [
+    "gmail.com",
+    "yahoo.com",
+    "hotmail.com",
+    "outlook.com",
+    "rediffmail.com",
+    "icloud.com",
+    "protonmail.com"
+  ]
+}

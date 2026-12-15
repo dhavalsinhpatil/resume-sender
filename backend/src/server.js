@@ -26,11 +26,7 @@ app.use(
 app.use(
   '/uploads',
   express.static(
-    path.join(
-      __dirname,
-      'data',
-      'uploads'
-    )
+    require('./utils/path.util').UPLOAD_DIR
   )
 );
 

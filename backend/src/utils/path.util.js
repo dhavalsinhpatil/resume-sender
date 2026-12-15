@@ -1,10 +1,11 @@
 const path = require('path');
 
-const DATA_DIR = path.join(
-  __dirname,
-  '..',
-  'data'
-);
+// DATA_DIR env var lets a second, fully separate instance (e.g. another
+// person's mailing) use its own data folder: templates, lists, history,
+// sender credentials and uploads.
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : path.join(__dirname, '..', 'data');
 
 const UPLOAD_DIR = path.join(
   DATA_DIR,
