@@ -1,3 +1,15 @@
+# Pratik's resume sender
+
+Run from this folder:
+
+```
+npm start
+```
+
+It installs dependencies on first run, builds the dashboard and serves it at http://localhost:3000 with Pratik's template and resume (`backend/pratik-data`). Add your Gmail sender in **Sender Settings** before sending.
+
+---
+
 # Job Outreach Email Scheduler Framework
 
 > **New:** a multi-tenant Next.js version (sign-up with admin approval, per-user limits, mobile app-like UI, Hostinger-ready) lives in [`outreach-next/`](outreach-next/README.md). The original Express + React app described below is still in `backend/` and `frontend/`.

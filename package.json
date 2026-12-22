@@ -1,0 +1,7 @@
+{
+  "name": "resume-sender-pratik",
+  "private": true,
+  "scripts": {
+    "start": "node start-pratik.js"
+  }
+}
