@@ -21,12 +21,13 @@ function UploadEmails() {
     setResumeStatus(r.data);
   }
 
-  async function uploadEmails() {
-    if (!emailsFile) return;
+  async function uploadEmails(file) {
+    if (!file) return;
+    setEmailsFile(file);
     setUploadingEmails(true);
     try {
       const fd = new FormData();
-      fd.append('emailsFile', emailsFile);
+      fd.append('emailsFile', file);
       const r = await api.post('/upload/emails', fd);
       notify(r.data.message || 'Emails uploaded', 'success');
       setEmailsFile(null);
@@ -76,19 +77,10 @@ function UploadEmails() {
           id="emails-file"
           accept=".txt,.csv"
           file={emailsFile}
-          onChange={(e) => setEmailsFile(e.target.files[0])}
-          placeholder="Click to choose an emails file"
-          hint=".txt or .csv — one email per line"
+          onChange={(e) => uploadEmails(e.target.files[0])}
+          placeholder={uploadingEmails ? 'Uploading…' : 'Click to choose an emails file'}
+          hint=".txt or .csv — one email per line, uploads automatically"
         />
-
-        {emailsFile && (
-          <button className="btn-glow flex items-center gap-2" disabled={uploadingEmails} onClick={uploadEmails}>
-            <span className="material-symbols-outlined" style={{ fontSize: 17 }}>
-              {uploadingEmails ? 'progress_activity' : 'cloud_upload'}
-            </span>
-            {uploadingEmails ? 'Uploading...' : 'Upload Emails'}
-          </button>
-        )}
       </div>
 
       <div className="panel">
