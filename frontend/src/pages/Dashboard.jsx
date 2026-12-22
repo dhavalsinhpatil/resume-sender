@@ -98,12 +98,13 @@ function Dashboard() {
   const totalAttempts = historyStats.sent + historyStats.failed;
   const successRate = totalAttempts ? Math.round((historyStats.sent / totalAttempts) * 100) : 100;
 
-  async function uploadEmailsFile() {
-    if (!emailsFile) return;
+  async function uploadEmailsFile(file) {
+    if (!file) return;
+    setEmailsFile(file);
     setUploading(true);
     try {
       const fd = new FormData();
-      fd.append('emailsFile', emailsFile);
+      fd.append('emailsFile', file);
       await api.post('/upload/emails', fd);
 
       const p = await api.get('/preview');
@@ -218,19 +219,10 @@ function Dashboard() {
           id="dashboard-emails-file"
           accept=".txt,.csv"
           file={emailsFile}
-          onChange={(e) => setEmailsFile(e.target.files[0])}
-          placeholder="Click to choose an emails file"
-          hint=".txt or .csv — one email per line"
+          onChange={(e) => uploadEmailsFile(e.target.files[0])}
+          placeholder={uploading ? 'Uploading…' : 'Click to choose an emails file'}
+          hint=".txt or .csv — one email per line, uploads automatically"
         />
-
-        {emailsFile && (
-          <button className="btn-glow flex items-center gap-2" disabled={uploading} onClick={uploadEmailsFile}>
-            <span className="material-symbols-outlined" style={{ fontSize: 17 }}>
-              {uploading ? 'progress_activity' : 'cloud_upload'}
-            </span>
-            {uploading ? 'Uploading...' : 'Upload Emails'}
-          </button>
-        )}
 
         {uploadResult && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-accent/5 px-4 py-3 text-sm animate-popIn">
