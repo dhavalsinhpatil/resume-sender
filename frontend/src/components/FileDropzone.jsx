@@ -15,7 +15,7 @@ function FileDropzone({ id, accept, hint, file, onChange, icon = 'upload_file', 
       </span>
       {hint && <span className="text-xs text-[var(--muted)]">{hint}</span>}
 
-      <input id={id} type="file" accept={accept} onChange={onChange} className="hidden" />
+      <input id={id} type="file" accept={accept} onChange={onChange} onClick={(e) => { e.target.value = ""; }} className="hidden" />
     </label>
   );
 }
