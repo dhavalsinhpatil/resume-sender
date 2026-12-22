@@ -1,0 +1,32 @@
+{
+  "activeTemplateId": "dhaval-devops",
+  "templates": [
+    {
+      "id": "dhaval-devops",
+      "name": "Dhaval - DevOps Engineer (AWS / Azure)",
+      "subject": "Dhavalsinh Patil - DevOps Engineer (AWS, Azure, Kubernetes, Terraform) - 5+ years",
+      "body": "Hi {{firstName}},\n\nI am a DevOps engineer in Pune with 5+ years of experience on AWS and Azure, and I am writing about DevOps / Cloud / Platform Engineer roles on your team.\n\n- Currently DevOps Engineer (Azure) at PwC India; previously DevOps Engineer (AWS) at Tata Consultancy Services for PNC Bank\n- Cut release cycle time by 50% with Jenkins and GitHub Actions pipelines\n- Kubernetes on EKS and AKS, with GitOps through Helm and ArgoCD\n- Infrastructure as Code with reusable Terraform modules; blue-green zero-downtime releases\n- Monitoring with CloudWatch, Azure Monitor and Application Insights\n- Azure Administrator (AZ-104), Azure Fundamentals (AZ-900) and Azure Data Fundamentals (DP-900) certified\n\nMy resume is attached. If there is a suitable opening, I would be glad to hear from you.\n\nThank you,\nDhavalsinh Patil\n+91 820-860-4955\npatildhaval55@gmail.com",
+      "followUp1Body": "Hi {{firstName}},\n\nI am following up on my earlier email about DevOps and cloud roles (AWS, Azure, Kubernetes, Terraform). My resume is attached again for convenience.\n\nPlease let me know if my profile matches any current requirement.\n\nThank you for your time.\n\nBest regards,\nDhavalsinh Patil\n+91 820-860-4955\npatildhaval55@gmail.com",
+      "followUp2Body": "Hi {{firstName}},\n\nThis is a final note about my earlier email. If a suitable DevOps or cloud role opens in future, please keep my profile in mind.\n\nThank you for your time.\n\nBest regards,\nDhavalsinh Patil\n+91 820-860-4955\npatildhaval55@gmail.com",
+      "dailyLimit": 40,
+      "followUp1DailyLimit": 20,
+      "followUp2DailyLimit": 20,
+      "resumeFileName": " ",
+      "minDelaySeconds": 30,
+      "maxDelaySeconds": 90,
+      "stopAfterContinuousFailures": 3,
+      "stopAfterTotalFailures": 8,
+      "skipPersonalEmails": true,
+      "dryRun": true,
+      "blockedDomains": [
+        "gmail.com",
+        "yahoo.com",
+        "hotmail.com",
+        "outlook.com",
+        "rediffmail.com",
+        "icloud.com",
+        "protonmail.com"
+      ]
+    }
+  ]
+}

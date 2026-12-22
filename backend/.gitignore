@@ -10,4 +10,5 @@ src/data/followup_tracker.json
 src/data/sender_config.json
 src/data/workspaces/
 *.log
-nikita-data/
+dhaval-data/sender_config.json
+dhaval-data/**/extracted_emails.txt
