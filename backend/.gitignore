@@ -11,3 +11,6 @@ src/data/sender_config.json
 src/data/workspaces/
 *.log
 pratik-data/sender_config.json
+pratik-data/**/extracted_emails.txt
+pratik-data/**/send_history.xlsx
+pratik-data/sent_emails.json
